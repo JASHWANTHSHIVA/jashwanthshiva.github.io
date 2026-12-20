@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShiftLeft FinOps — Terraform PR Cost Gate &amp; FOCUS 1.5 Auditor</title>
+  <meta name="description" content="Block $2,000+/mo dev GPU PRs in Terraform before merge and audit local FOCUS 1.5 cloud &amp; LLM token spend with zero cloud credentials or API keys.">
+  <style>:root {
+  --bg: #0b0f19;
+  --surface: #121826;
+  --surface-2: #182032;
+  --border: #253047;
+  --text: #e6edf7;
+  --muted: #9aa7bd;
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.container { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+nav {
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 15, 25, 0.9);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--text); letter-spacing: -0.01em; }
+.brand span { color: var(--accent); }
+.nav-links { display: flex; gap: 20px; font-size: 0.92rem; }
+.nav-links a { color: var(--muted); }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+.hero { padding: 72px 0 56px; text-align: center; }
+.badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+h1 {
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  line-height: 1.15;
+  margin: 0 auto 18px;
+  max-width: 820px;
+  letter-spacing: -0.02em;
+}
+.subtitle {
+  color: var(--muted);
+  font-size: 1.1rem;
+  max-width: 680px;
+  margin: 0 auto 28px;
+}
+.cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.96rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); }
+.btn-primary { background: var(--accent-strong); color: #04101c; }
+.btn-primary:hover { background: var(--accent); }
+.btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { border-color: var(--accent); }
+.meta-pills {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+section { padding: 56px 0; border-top: 1px solid var(--border); }
+h2 { font-size: 1.75rem; margin: 0 0 12px; letter-spacing: -0.01em; }
+.section-lead { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+}
+.card h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.tag-pill {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+pre {
+  background: #070b13;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #dbe7f8;
+}
+.status-block { color: var(--red); font-weight: 700; }
+.status-pass { color: var(--green); font-weight: 700; }
+.status-warn { color: var(--amber); font-weight: 700; }
+.pricing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+}
+.pricing-card.featured { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+.price { font-size: 2.35rem; font-weight: 800; margin: 10px 0 4px; }
+.price span { font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+.pricing-card ul { list-style: none; padding: 0; margin: 18px 0 24px; flex: 1; }
+.pricing-card li { padding: 6px 0; color: var(--muted); font-size: 0.94rem; }
+.pricing-card li::before { content: "✓ "; color: var(--green); font-weight: 700; }
+.faq-item { border-bottom: 1px solid var(--border); padding: 16px 0; }
+.faq-item:last-child { border-bottom: none; }
+.faq-item h3 { margin: 0 0 6px; font-size: 1.02rem; }
+.faq-item p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.policy-wrap { padding: 48px 0 72px; max-width: 780px; }
+.policy-wrap h1 { text-align: left; font-size: 2rem; margin: 0 0 10px; }
+.policy-wrap h2 { font-size: 1.25rem; margin-top: 28px; }
+.policy-wrap p, .policy-wrap li { color: var(--muted); font-size: 0.96rem; }
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.footer-links a { color: var(--muted); }
+.footer-links a:hover { color: var(--text); }
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 15, 0.78);
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  max-width: 440px;
+  width: 100%;
+  padding: 24px;
+}
+.modal h3 { margin: 0 0 8px; }
+.modal p { color: var(--muted); font-size: 0.94rem; margin: 0 0 18px; }</style>
+</head>
+<body>
+  <nav>
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">ShiftLeft <span>FinOps</span></a>
+    <div class="nav-links">
+      <a href="index.html#whats-inside">What's Inside</a>
+      <a href="index.html#demo">Live Output</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="index.html#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+  <main>
+    <div class="container hero">
+      <div class="badge">3-Skill Agent Pack + 2 Zero-Dependency Python CLI Tools</div>
+      <h1>Block $2,000+/mo Dev GPU PRs Before Merge &amp; Audit FOCUS 1.5 Spend Locally</h1>
+      <p class="subtitle">
+        ShiftLeft FinOps is a downloadable AI agent skill pack and local CLI toolkit for Terraform/OpenTofu cost gating,
+        FOCUS 1.5/1.4 cloud &amp; LLM token auditing, and tool-verified HCL remediation—zero API keys, zero cloud credentials, zero pip installs.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#pricing">Get the Skill Pack — $14</a>
+        <a class="btn btn-secondary" href="#demo">See Real Output</a>
+      </div>
+      <div class="meta-pills">
+        <span>Works in Claude Code, Cursor, Codex &amp; Gemini CLI</span>
+        <span>•</span>
+        <span>Python 3.10+ Stdlib Only</span>
+        <span>•</span>
+        <span>Instant ZIP Download</span>
+      </div>
+    </div>
+
+    <section id="whats-inside">
+      <div class="container">
+        <h2>What Is Included in the Downloadable ZIP</h2>
+        <p class="section-lead">
+          Everything runs locally on your machine or GitHub Actions runner. Includes 3 structured <code>SKILL.md</code> workflows,
+          2 self-contained Python scripts, SQL &amp; remediation references, a CI workflow template, and ready-to-run examples.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="tag-pill">skills/terraform-cost-gate</div>
+            <h3>Terraform &amp; OpenTofu Cost Gate</h3>
+            <p>
+              Parses <code>.tf</code> files or <code>tfplan.json</code>, estimates monthly cost deltas (offline default catalog + optional live Azure Retail Prices API),
+              enforces <code>FINOPS-001</code> to <code>FINOPS-004</code>, and outputs sticky GitHub PR Markdown with CI exit codes (<code>0</code>/<code>1</code>/<code>2</code>).
+            </p>
+          </div>
+          <div class="card">
+            <div class="tag-pill">skills/focus-duckdb-audit</div>
+            <h3>Local FOCUS 1.5 / 1.4 Auditor</h3>
+            <p>
+              Audits local Parquet or CSV billing exports for Billed vs. Effective cost variance, <code>PrincipalId</code> attribution %,
+              top services, LLM prompt-cache hit rates (<code>SkuPriceDetails</code>), and rolling Z-score spend anomalies using DuckDB or pure-Python CSV fallback.
+            </p>
+          </div>
+          <div class="card">
+            <div class="tag-pill">skills/finops-pr-remediation</div>
+            <h3>Grounded HCL Remediation</h3>
+            <p>
+              Strict tool-grounded workflow that verifies replacement SKU rates before suggesting fixes, prevents non-prod GPU loops,
+              enforces prod vs. non-prod guardrails, and includes a drop-in <code>.github/workflows/finops-pr-gate.yml</code> template.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="container">
+        <h2>Deterministic Output — Zero Hallucinated Prices</h2>
+        <p class="section-lead">
+          Standard LLM prompts guess cloud SKU rates from memory. ShiftLeft FinOps backs every gate decision and HCL patch with deterministic local scripts and included <code>examples/</code> fixtures.
+        </p>
+        <div class="grid-2">
+          <div>
+            <h3>1. Pre-Merge Gate Catches Dev A100 GPU (<span class="status-block">BLOCK</span>)</h3>
+            <pre><code>$ python3 skills/terraform-cost-gate/scripts/analyze_tf_cost.py \
+    --input examples/sample_dev_blocked.tf --budget 500
+
+## Shift-Left FinOps Gate: <span class="status-block">BLOCK</span>
+Resources: 2 | Monthly Delta: +$2,728.59/mo
+
+- azurerm_linux_virtual_machine.gpu_dev  Standard_NC24ads_A100_v4  +$2,681.29/mo
+- azurerm_container_app.api_dev          consumption-min-2         +$47.30/mo
+
+Violations:
+- <span class="status-warn">FINOPS-001 (WARNING)</span> Missing required tag: cost_center
+- <span class="status-block">FINOPS-002 (FAIL)</span>    High-cost GPU SKU in 'dev' requires finops_approved=true
+- <span class="status-warn">FINOPS-003 (WARNING)</span> Container App sets min_replicas=2 in 'dev'
+- <span class="status-block">FINOPS-004 (FAIL)</span>    Delta ($2,728.59) exceeds budget cap ($500.00)
+
+Exit code: 2</code></pre>
+          </div>
+          <div>
+            <h3>2. Verified Remediation (<span class="status-pass">PASS</span> — Saves $2,588.43/mo)</h3>
+            <pre><code>$ python3 skills/terraform-cost-gate/scripts/analyze_tf_cost.py \
+    --lookup-sku Standard_D4s_v5 --region eastus
+&#123;"found": true, "sku": "Standard_D4s_v5", "monthly_usd": 140.16&#125;
+
+$ python3 skills/terraform-cost-gate/scripts/analyze_tf_cost.py \
+    --input examples/sample_dev_fixed.tf --budget 500
+
+## Shift-Left FinOps Gate: <span class="status-pass">PASS</span>
+Resources: 2 | Monthly Delta: +$140.16/mo
+
+- azurerm_linux_virtual_machine.gpu_dev  Standard_D4s_v5           +$140.16/mo
+- azurerm_container_app.api_dev          consumption-scale-to-zero +$0.00/mo
+
+All FinOps policy rules (FINOPS-001 to FINOPS-004) passed.
+Exit code: 0</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <h2>Simple One-Time Pricing</h2>
+        <p class="section-lead">
+          Pay once, download the ZIP immediately, and own it forever. No recurring SaaS seat fees or cloud account connections.
+        </p>
+        <div class="grid-2">
+          <div class="pricing-card featured">
+            <div class="tag-pill">MOST POPULAR</div>
+            <h3>Individual License</h3>
+            <div class="price">$14 <span>USD one-time</span></div>
+            <p style="color:var(--muted); margin:0;">For solo developers, DevOps engineers, and FinOps practitioners.</p>
+            <ul>
+              <li>Full 3-skill pack (<code>SKILL.md</code> + references + SQL library)</li>
+              <li>2 self-contained Python 3.10+ stdlib CLI scripts</li>
+              <li>GitHub Actions sticky PR gate workflow template</li>
+              <li>Ready-to-run <code>examples/</code> test fixtures</li>
+              <li>Single-seat commercial use across personal &amp; work repos</li>
+            </ul>
+            <button class="btn btn-primary" onclick="openCheckout('individual')">Buy Individual License — $14</button>
+          </div>
+
+          <div class="pricing-card">
+            <div class="tag-pill">FOR TEAMS &amp; CI/CD</div>
+            <h3>Team / Org License</h3>
+            <div class="price">$49 <span>USD one-time</span></div>
+            <p style="color:var(--muted); margin:0;">For engineering teams deploying ShiftLeft FinOps across shared repositories.</p>
+            <ul>
+              <li>Everything in the Individual License ZIP</li>
+              <li>Unlimited developers &amp; CI/CD runners within one organization</li>
+              <li>Commit workflows &amp; scripts into shared private company repos</li>
+              <li>Priority email support for custom FinOps policy thresholds</li>
+              <li>Includes all v1.x updates (including expanded AWS/GCP catalog)</li>
+            </ul>
+            <button class="btn btn-secondary" onclick="openCheckout('team')">Buy Team License — $49</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <h2>Frequently Asked Questions &amp; Scope</h2>
+        <div class="faq-item">
+          <h3>Do I need to connect my cloud account or supply API keys?</h3>
+          <p>No. Everything runs locally on your <code>.tf</code> files, <code>tfplan.json</code>, or FOCUS CSV/Parquet billing exports. Live Azure pricing lookup (<code>--live-azure</code>) is completely opt-in and sends read-only queries to Microsoft's public Retail Prices API.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What are the system requirements?</h3>
+          <p>Python 3.10+ using the standard library only—no <code>pip install</code> required for Terraform gating or FOCUS CSV auditing. Install <code>duckdb</code> only if you want to query <code>.parquet</code> billing files directly.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Which cloud providers are supported?</h3>
+          <p>Live API pricing and deep modeling (VMs, AKS node pools, Container Apps) are most accurate for Azure. AWS (<code>aws_instance</code>) and GCP (<code>google_compute_instance</code>) use the built-in offline compute catalog and multi-cloud review checklists. For Terraform repos using variables or modules, pass <code>tfplan.json</code>.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How is the product delivered after payment?</h3>
+          <p>Payments are securely processed by Dodo Payments (Merchant of Record). Immediately after checkout, you receive an email download link and Customer Portal access to download <code>shiftleft-finops-pack-v2.zip</code>.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Need help or have a pre-purchase question?</h3>
+          <p>Email <a href="mailto:gollajashwanthshiva22@gmail.com">gollajashwanthshiva22@gmail.com</a> and we will respond within 1 business day.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+  <div class="container footer-inner">
+    <div>© 2026 ShiftLeft FinOps. Digital product delivered via instant ZIP download.</div>
+    <div class="footer-links">
+      <a href="index.html#pricing">Pricing</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="refund.html">Refund Policy</a>
+      <a href="mailto:gollajashwanthshiva22@gmail.com">Contact Support</a>
+    </div>
+  </div>
+</footer>
+
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">Checkout Opening</h3>
+      <p id="modalBody">
+        Live checkout via Dodo Payments is being finalized. Email <a href="mailto:gollajashwanthshiva22@gmail.com">gollajashwanthshiva22@gmail.com</a> for immediate access or check back shortly.
+      </p>
+      <button class="btn btn-primary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PASTE YOUR LIVE DODO PAYMENTS PAYMENT LINKS BELOW ONCE APPROVED:
+    // Example: "https://checkout.dodopayments.com/buy/pdt_xxxxxxxx"
+    // =========================================================================
+    const CHECKOUT_LINKS = {
+      individual: "",
+      team: ""
+    };
+
+    function openCheckout(tier) {
+      const url = CHECKOUT_LINKS[tier];
+      if (url && url.startsWith("https://")) {
+        window.location.href = url;
+        return;
+      }
+      const label = tier === "team" ? "Team / Org License ($49)" : "Individual License ($14)";
+      document.getElementById("modalTitle").textContent = label;
+      document.getElementById("checkoutModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("checkoutModal").classList.remove("open");
+    }
+  </script>
+</body>
+</html>
